@@ -2598,6 +2598,7 @@
       if (zh && level === "beginner" && !pinyinText) {
         fetchBeginnerPinyinAsync(cleanReply, lastUserText, mySession, aiMsgEl);
       }
+      isWaiting = false;
       speakTargetText(cleanReply, false, aiMsgEl.speakBtn || null, 0);
       if (isGrammarCheckOn && lastUserText) fetchGrammarHintAsync(lastUserText, mySession, userMsgEl);
     } catch (err) {
