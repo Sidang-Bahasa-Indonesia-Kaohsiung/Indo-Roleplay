@@ -341,8 +341,8 @@
 </div>
 <script>
   const GAS_URL = "https://script.google.com/macros/s/AKfycbzxFBjCVE9QGNVkfNCRDhvxEmPAehgbCjpqEMPXrrB--J1EDzyyHI7Xl-2nUNahHeeN/exec";
-  const CHAT_PAUSE_MS = 4000; // ★ 會話語音：停頓幾毫秒後自動送出（4000 = 4秒）
-  const PRON_PAUSE_MS = 6000; // ★ 練習測發音：無聲幾毫秒後自動結束（6000 = 6秒）
+  const CHAT_PAUSE_MS = 3000; // ★ 會話語音：停頓幾毫秒後自動送出（4000 = 4秒）
+  const PRON_PAUSE_MS = 5000; // ★ 練習測發音：無聲幾毫秒後自動結束（6000 = 6秒）
   const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const SLOW_RATE = isIOS ? 0.55 : 0.8; // ★ iPhone在0.8時差異不明顯，改為0.55
 
@@ -545,7 +545,7 @@
   let activeChatReqId = 0, activeChatAbortController = null, activeChatLoadingEl = null;
   let activeSpeakBtn = null, activeSpeakText = "", activeSpeakOptions = null;
   let currentSpeakOffset = 0, lastBoundaryCharIndex = 0, currentSpeakToken = 0, speakStartedAt = 0, speakRate = 1.0;
-  let wantMicOn = false, recognition = null, isListening = false, processedResultIndex = 0, latestVoiceText = "", chatPendingFinal = "", chatSendTimer = null;
+  let wantMicOn = false, recognition = null, isListening = false, processedResultIndex = 0, latestVoiceText = "", chatPendingFinal = "", chatSendTimer = null, chatCountdownSec = 0, chatCountdownTimer = null;
   let currentSessionId = 0, speechWatchTimer = null, micRetryTimer = null, micStartWatchTimer = null;
   let cachedVoices = [], audioCtx = null, isSpeechUnlocked = false;
   let lastPatternIndex = -1, lastHomeDoorStyle = -1, lastHomeBgStyle = -1, lastDormDoorStyle = -1, lastDormBgStyle = -1, lastBoatStyle = -1, lastPortBgStyle = -1;
@@ -1260,7 +1260,11 @@
     renderCharacterPeek(scene, Math.floor(Math.random() * 10), isZhMode() ? "佛教徒" : "穆斯林", false, previewMale, "30多歲");
   }
 
-  function clearChatSendTimer() { if (chatSendTimer) { clearTimeout(chatSendTimer); chatSendTimer = null; } }
+  function clearChatSendTimer() {
+    if (chatSendTimer) { clearTimeout(chatSendTimer); chatSendTimer = null; }
+    if (chatCountdownTimer) { clearInterval(chatCountdownTimer); chatCountdownTimer = null; }
+    chatCountdownSec = 0;
+  }
   function flushChatPendingVoice() {
     clearChatSendTimer();
     const textToSend = [chatPendingFinal, latestVoiceText].filter(Boolean).join(isZhMode() ? "" : " ").replace(/\s+/g, " ").trim();
@@ -1270,7 +1274,16 @@
   }
   function scheduleChatAutoSend() {
     clearChatSendTimer();
+    const totalSec = Math.max(1, Math.round(CHAT_PAUSE_MS / 1000));
+    chatCountdownSec = totalSec;
+    chatCountdownTimer = setInterval(() => {
+      if (chatCountdownSec > 1) {
+        chatCountdownSec--;
+        updateMicUI();
+      }
+    }, 1000);
     chatSendTimer = setTimeout(() => {
+      clearChatSendTimer();
       if (wantMicOn && !isWaiting && !isSpeaking && (chatPendingFinal.trim() || latestVoiceText.trim())) flushChatPendingVoice();
     }, CHAT_PAUSE_MS);
   }
@@ -1280,12 +1293,13 @@
     const previewText = [chatPendingFinal, latestVoiceText].filter(Boolean).join(isZhMode() ? "" : " ").trim();
     const zh = isZhMode();
     const pauseSec = Math.round(CHAT_PAUSE_MS / 1000);
+    const cdText = chatCountdownSec > 0 ? `${chatCountdownSec}` : `${pauseSec}`;
     if (btn) {
       if (wantMicOn) {
         btn.classList.add("listening");
         if (isWaiting) btn.textContent = zh ? "💬 Tunggu... (Stop)" : "💬 回覆中・點此中斷";
         else if (isSpeaking) btn.textContent = zh ? "🔊 Bicara... (Tutup)" : "🔊 說話中（點此停）";
-        else if (previewText) btn.textContent = zh ? `⏹ Kirim (${pauseSec} dtk)` : `⏹ 點此送出（${pauseSec}秒）`;
+        else if (previewText) btn.textContent = zh ? `⏹ Kirim (${cdText} dtk)` : `⏹ 點此送出（${cdText}秒）`;
         else if (isListening) btn.textContent = zh ? "⏹ Mendengarkan..." : "⏹ 正在聽你說...";
         else btn.textContent = zh ? "🎤 Siapkan mik..." : "🎤 準備麥克風...";
       } else {
