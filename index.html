@@ -825,14 +825,14 @@
     if (btn) {
       if (wantMicOn) {
         btn.classList.add("listening");
-        if (isWaiting) btn.textContent = "💬 等待對方回覆中...（按一下可中斷）";
+        if (isWaiting) btn.textContent = "💬 回覆中... (點此中斷)";
         else if (isSpeaking) btn.textContent = "🔊 對方正在說話...（點此關閉）";
         else if (previewText) btn.textContent = `⏹ 說完了・點此送出（${Math.round(CHAT_PAUSE_MS/1000)}秒後自動送）`;
         else if (isListening) btn.textContent = "⏹ 正在聽你說...（可稍微停頓思考）";
         else btn.textContent = "🎤 準備中...（跳出權限請按允許）";
       } else {
         btn.classList.remove("listening");
-        if (isWaiting) btn.textContent = "💬 等待對方回覆中...（按一下可中斷並說話）";
+        if (isWaiting) btn.textContent = "💬 回覆中... (點此中斷)";
         else if (isSpeaking) btn.textContent = "🎤 按一下打斷並說話";
         else btn.textContent = "🎤 按一下開始說話";
       }
