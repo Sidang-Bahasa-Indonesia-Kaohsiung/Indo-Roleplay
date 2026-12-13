@@ -2238,8 +2238,14 @@
         applyBtn.className = "btn-apply-fix";
         applyBtn.textContent = zh ? "✅ Terapkan Kalimat Ini" : "✅ 套用這句";
         applyBtn.onclick = () => {
+          const oldText = item.text;
           item.text = data.correction;
           renderMeLineContent(lineWrapEl, item.text);
+          const ta = document.getElementById("practiceTextarea");
+          if (ta && oldText && ta.value.includes(oldText)) {
+            ta.value = ta.value.replace(oldText, item.text);
+            try { localStorage.setItem(getPracticeScriptKey(), ta.value); } catch (e) {}
+          }
           grammarBoxEl.style.display = "none";
           grammarBoxEl.innerHTML = "";
           grammarBoxEl.dataset.checkedText = "";
@@ -2284,12 +2290,18 @@
       const speakBtn = document.createElement("button"); speakBtn.type = "button"; speakBtn.className = "tool-btn"; speakBtn.textContent = zh ? "🔊 Dengar" : "🔊 朗讀";
       speakBtn.onclick = () => handleSpeakButtonClick(item.text, speakBtn, getPracticeSpeakOptions(item.role, null));
 
-      if (item.role === "me") {
+if (item.role === "me") {
         const grammarBoxEl = document.createElement("div"); grammarBoxEl.className = "practice-grammar-box"; grammarBoxEl.style.display = "none";
         const feedbackEl = document.createElement("div"); feedbackEl.className = "pron-feedback"; feedbackEl.style.display = "none";
         const grammarBtn = document.createElement("button"); grammarBtn.type = "button"; grammarBtn.className = "tool-btn"; grammarBtn.textContent = zh ? "✨ Cek" : "✨ 檢查";
-        const playBtn = document.createElement("button"); playBtn.type = "button"; playBtn.className = "tool-btn"; playBtn.textContent = zh ? "▶ Dengar Saya" : "▶ 聽自己"; playBtn.style.display = "none";
-        const recBtn = document.createElement("button"); recBtn.type = "button"; recBtn.className = "tool-btn"; recBtn.textContent = zh ? "🎙️ Rekam" : "🎙️ 錄音";
+        const playBtn = document.createElement("button"); playBtn.type = "button"; playBtn.className = "tool-btn"; playBtn.textContent = zh ? "▶ Dengar Saya" : "▶ 聽自己"; playBtn.style.display = item.audioUrl ? "inline-block" : "none";
+        const recBtn = document.createElement("button"); recBtn.type = "button"; recBtn.className = "tool-btn";
+        if (item.audioUrl) {
+          recBtn.dataset.recorded = "1";
+          recBtn.textContent = zh ? "🎙️ Rekam Ulang" : "🎙️ 重錄";
+        } else {
+          recBtn.textContent = zh ? "🎙️ Rekam" : "🎙️ 錄音";
+        }
         const pronBtn = document.createElement("button"); pronBtn.type = "button"; pronBtn.className = "tool-btn"; pronBtn.textContent = zh ? "🎤 Tes Ucap" : "🎤 測發音";
         grammarBtn.onclick = () => checkPracticeLineGrammar(item, grammarBtn, grammarBoxEl, lineWrap);
         playBtn.onclick = () => togglePracticeRecordingPlayback(playBtn, item);
