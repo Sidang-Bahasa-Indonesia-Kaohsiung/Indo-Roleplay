@@ -1535,7 +1535,7 @@
       }
       updateMicUI();
       if (wantMicOn && !isWaiting && !isSpeaking) {
-        if (chatPendingFinal.trim()) scheduleChatAutoSend();
+        if (chatPendingFinal.trim() && !chatSendTimer) scheduleChatAutoSend();
         clearTimeout(micRetryTimer); micRetryTimer = setTimeout(() => startRecognitionIfWanted(), 220);
       }
     };
