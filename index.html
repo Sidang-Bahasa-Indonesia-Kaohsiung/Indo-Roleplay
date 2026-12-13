@@ -221,32 +221,6 @@
     .btn-rehearse-main.is-next { background: linear-gradient(180deg, #3b82f6, #2563eb); box-shadow: inset 0 1px 0 rgba(255,255,255,0.4), 0 3px 0 #1e3a8a; }
     .btn-rehearse-main:active { transform: translateY(3px); box-shadow: none; }
     .btn-rehearse-reset { width: 72px; height: 54px; padding: 0; flex-shrink: 0; background: #f1f5f9; border: 1.5px solid #cbd5e1; border-radius: 15px; color: #334155; font-weight: bold; font-size: 0.9rem; }
-  /* ▼ 一番下の3つのボタンを中国語モード基準（少し大きめ）で統一 ▼ */
-.bottom-actions {
-  align-items: stretch !important;
-  gap: 8px !important;
-}
-
-.bottom-actions .action-btn {
-  min-height: 48px !important;
-  padding: 10px 6px !important;
-  font-size: 0.92rem !important;
-  line-height: 1.2 !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  text-align: center !important;
-  white-space: normal !important;
-  word-break: keep-all;
-}
-
-@media (max-width: 600px) {
-  .bottom-actions .action-btn {
-    min-height: 46px !important;
-    padding: 8px 4px !important;
-    font-size: 0.85rem !important;
-  }
-}
   </style>
 </head>
 <body>
@@ -367,8 +341,8 @@
 </div>
 <script>
   const GAS_URL = "https://script.google.com/macros/s/AKfycbzxFBjCVE9QGNVkfNCRDhvxEmPAehgbCjpqEMPXrrB--J1EDzyyHI7Xl-2nUNahHeeN/exec";
-  const CHAT_PAUSE_MS = 3000; // ★ 會話語音：停頓幾毫秒後自動送出（4000 = 4秒）
-  const PRON_PAUSE_MS = 5000; // ★ 練習測發音：無聲幾毫秒後自動結束（6000 = 6秒）
+  const CHAT_PAUSE_MS = 3000; // ★ 會話語音：停頓幾毫秒後自動送出（3000 = 3秒）
+  const PRON_PAUSE_MS = 5000; // ★ 練習測發音：無聲幾毫秒後自動結束（5000 = 5秒）
   const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const SLOW_RATE = isIOS ? 0.55 : 0.8; // ★ iPhone在0.8時差異不明顯，改為0.55
 
