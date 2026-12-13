@@ -1489,9 +1489,17 @@
         if (event.results[i].isFinal) { finalText += tr + " "; processedResultIndex = i + 1; } else interimText += tr;
       }
       const joiner = isZhMode() ? "" : " ";
+      const prevNorm = [chatPendingFinal, latestVoiceText].filter(Boolean).join(joiner).replace(/[\s，。！？,.!?]/g, "");
       if (finalText.trim()) chatPendingFinal = [chatPendingFinal, finalText.trim()].filter(Boolean).join(joiner).trim();
       latestVoiceText = interimText.trim();
-      if (chatPendingFinal || latestVoiceText) { scheduleChatAutoSend(); updateMicUI(); }
+      const nextFull = [chatPendingFinal, latestVoiceText].filter(Boolean).join(joiner).trim();
+      const nextNorm = nextFull.replace(/[\s，。！？,.!?]/g, "");
+      if (nextFull) {
+        if (!chatSendTimer || nextNorm.length > prevNorm.length) {
+          scheduleChatAutoSend();
+        }
+        updateMicUI();
+      }
     };
     rec.onerror = (event) => {
       if (recognition !== rec) return;
