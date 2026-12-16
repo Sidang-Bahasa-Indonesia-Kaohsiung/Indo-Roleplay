@@ -344,7 +344,7 @@
   const CHAT_PAUSE_MS = 3000; // ★ 會話語音：停頓幾毫秒後自動送出（3000 = 3秒）
   const PRON_PAUSE_MS = 5000; // ★ 練習測發音：無聲幾毫秒後自動結束（5000 = 5秒）
   const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  const SLOW_RATE = isIOS ? 0.55 : 0.8; // ★ iPhone在0.8時差異不明顯，改為0.55
+  const SLOW_RATE = isIOS ? 0.72 : 0.8; // ★ 調整為自然且清楚的慢速
 
   const APP_LANG_STORAGE_KEY = "indo_roleplay_app_lang";
   const LEVEL_STORAGE_KEY = "indo_roleplay_level";
@@ -958,8 +958,10 @@
     const info = ((v.name || "") + " " + (v.voiceURI || "")).toLowerCase();
     let score = 0;
     if (isIOS) {
-      if (info.includes("enhanced") || info.includes("premium") || info.includes("siri") || info.includes("拡張") || info.includes("高品質")) score -= 30;
-      if (info.includes("compact")) score += 10;
+      if (info.includes("premium") || info.includes("neural") || info.includes("natural")) score += 40;
+      if (info.includes("enhanced") || info.includes("拡張") || info.includes("高品質")) score += 30;
+      if (info.includes("siri")) score -= 30;
+      if (info.includes("compact") || info.includes("eloquence")) score -= 20;
       return score;
     }
     if (info.includes("premium") || info.includes("neural") || info.includes("natural")) score += 40;
@@ -1665,8 +1667,7 @@
         );
       }
       if (voice) { uttr.voice = voice; uttr.lang = voice.lang || currentAppLang; }
-      uttr.pitch = isMaleScene ? (matchedGender ? 1.0 : 0.72) : 1.05;
-
+      uttr.pitch = isMaleScene ? (matchedGender ? 1.0 : 0.85) : 1.05;
       const finishSpeech = () => {
         if (myToken !== currentSpeakToken || isPausedSpeech || !isSpeaking) return;
         const doneCb = activeSpeakOptions && activeSpeakOptions.onFinish;
