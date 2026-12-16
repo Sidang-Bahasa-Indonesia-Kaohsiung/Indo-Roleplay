@@ -659,7 +659,7 @@
   let activeChatReqId = 0, activeChatAbortController = null, activeChatLoadingEl = null;
   let activeSpeakBtn = null, activeSpeakText = "", activeSpeakOptions = null;
   let currentSpeakOffset = 0, lastBoundaryCharIndex = 0, currentSpeakToken = 0, speakStartedAt = 0, speakRate = 1.0;
-  let wantMicOn = false, recognition = null, isListening = false, processedResultIndex = 0, latestVoiceText = "", chatPendingFinal = "", chatSendTimer = null, chatCountdownSec = 0, chatCountdownTimer = null;
+  let wantMicOn = false, recognition = null, isListening = false, processedResultIndex = 0, latestVoiceText = "", chatPendingFinal = "", chatVoiceConfs = [], chatSendTimer = null, chatCountdownSec = 0, chatCountdownTimer = null;
   let currentSessionId = 0, speechWatchTimer = null, micRetryTimer = null, micStartWatchTimer = null;
   let cachedVoices = [], audioCtx = null, isSpeechUnlocked = false;
   let lastPatternIndex = -1, lastHomeDoorStyle = -1, lastHomeBgStyle = -1, lastDormDoorStyle = -1, lastDormBgStyle = -1, lastBoatStyle = -1, lastPortBgStyle = -1;
@@ -1817,8 +1817,12 @@ function applyDoorDecor(scene, styleIdx) {
   function flushChatPendingVoice() {
     clearChatSendTimer();
     const textToSend = [chatPendingFinal, latestVoiceText].filter(Boolean).join(isZhMode() ? "" : " ").replace(/\s+/g, " ").trim();
-    chatPendingFinal = ""; latestVoiceText = "";
-    if (textToSend && !isWaiting) { wantMicOn = false; pauseRecognition(); sendSpokenTextDirectly(textToSend); }
+    const validConfs = chatVoiceConfs.filter(c => c > 0);
+    const avgConf = validConfs.length ? validConfs.reduce((a, b) => a + b, 0) / validConfs.length : 1;
+    const minConf = validConfs.length ? Math.min(...validConfs) : 1;
+    const isLowConf = validConfs.length > 0 && (avgConf < 0.62 || minConf < 0.48);
+    chatPendingFinal = ""; latestVoiceText = ""; chatVoiceConfs = [];
+    if (textToSend && !isWaiting) { wantMicOn = false; pauseRecognition(); sendSpokenTextDirectly(textToSend, isLowConf); }
     else updateMicUI();
   }
   function scheduleChatAutoSend() {
@@ -1971,24 +1975,24 @@ function applyDoorDecor(scene, styleIdx) {
     return trimmed;
   }
 
-  function sendSpokenTextDirectly(spokenText) {
+  function sendSpokenTextDirectly(spokenText, isLowConf = false) {
     const cleanText = ensureQuestionMark((spokenText || "").trim(), true);
-    clearChatSendTimer(); chatPendingFinal = ""; latestVoiceText = ""; updateMicUI();
+    clearChatSendTimer(); chatPendingFinal = ""; latestVoiceText = ""; chatVoiceConfs = []; updateMicUI();
     if (!cleanText || isWaiting) return;
     const mySession = currentSessionId, userMsgEl = appendMessage(cleanText, "user");
     chatHistory.push({ role: "user", text: cleanText });
-    callGeminiViaGas(chatHistory, mySession, userMsgEl);
+    callGeminiViaGas(chatHistory, mySession, userMsgEl, isLowConf);
   }
 
   function sendDirectText() {
-    stopPracticeMicAndAudio(); clearChatSendTimer(); chatPendingFinal = ""; unlockSpeechOnTap();
+    stopPracticeMicAndAudio(); clearChatSendTimer(); chatPendingFinal = ""; chatVoiceConfs = []; unlockSpeechOnTap();
     if (isWaiting) return;
     const input = document.getElementById("userInput"), text = ensureQuestionMark(input.value.trim(), false);
     if (!text) return;
     const mySession = currentSessionId; latestVoiceText = ""; input.value = "";
     const userMsgEl = appendMessage(text, "user");
     chatHistory.push({ role: "user", text });
-    callGeminiViaGas(chatHistory, mySession, userMsgEl);
+    callGeminiViaGas(chatHistory, mySession, userMsgEl, false);
     setTimeout(scrollToTopNow, 80);
   }
 
@@ -2005,11 +2009,17 @@ function applyDoorDecor(scene, styleIdx) {
     };
     rec.onresult = (event) => {
       if (recognition !== rec || !wantMicOn || isWaiting || isSpeaking) return;
+      if (!chatPendingFinal && !latestVoiceText) chatVoiceConfs = [];
       let interimText = "", finalText = "";
       for (let i = event.resultIndex; i < event.results.length; i++) {
         if (i < processedResultIndex) continue;
-        const tr = event.results[i][0].transcript;
-        if (event.results[i].isFinal) { finalText += tr + " "; processedResultIndex = i + 1; } else interimText += tr;
+        const resAlt = event.results[i][0];
+        const tr = resAlt.transcript;
+        if (event.results[i].isFinal) {
+          finalText += tr + " ";
+          if (typeof resAlt.confidence === "number" && resAlt.confidence > 0) chatVoiceConfs.push(resAlt.confidence);
+          processedResultIndex = i + 1;
+        } else interimText += tr;
       }
       const joiner = isZhMode() ? "" : " ";
       const prevNorm = [chatPendingFinal, latestVoiceText].filter(Boolean).join(joiner).replace(/[\s，。！？,.!?]/g, "");
@@ -3115,7 +3125,7 @@ function applyDoorDecor(scene, styleIdx) {
     } catch (e) {}
   }
 
-  async function callGeminiViaGas(historyToSend, mySession, userMsgEl = null) {
+  async function callGeminiViaGas(historyToSend, mySession, userMsgEl = null, isLowConf = false) {
     const { visitorGender, visitorAge } = getVisitorProfile();
     if (!visitorGender || !visitorAge) { warnSelectAge(); return; }
     cancelPendingChatRequest();
@@ -3131,13 +3141,13 @@ function applyDoorDecor(scene, styleIdx) {
     activeChatLoadingEl = loadingEl;
 
     try {
-      const data = await fetchGasWithTimeout({ messages: historyToSend.slice(-10), persona: currentPersona, level, visitorAge, visitorGender, targetLang: currentAppLang }, 24000, true, reqController);
+      const data = await fetchGasWithTimeout({ messages: historyToSend.slice(-10), persona: currentPersona, level, visitorAge, visitorGender, targetLang: currentAppLang, lowConfidence: Boolean(isLowConf) }, 24000, true, reqController);
       if (mySession !== currentSessionId || myReqId !== activeChatReqId) { loadingEl.remove(); return; }
       if (activeChatLoadingEl === loadingEl) activeChatLoadingEl = null;
       if (activeChatAbortController === reqController) activeChatAbortController = null;
       if (!data || data.error || !data.reply || !String(data.reply).trim()) {
         loadingEl.remove();
-        appendMessage("⚠️ " + ((data && data.error) ? data.error : (zh ? "AI tidak merespons, silakan coba lagi." : "AI 沒有回傳內容，請再試一次。")), "error", () => callGeminiViaGas(historyToSend, mySession, userMsgEl));
+        appendMessage("⚠️ " + ((data && data.error) ? data.error : (zh ? "AI tidak merespons, silakan coba lagi." : "AI 沒有回傳內容，請再試一次。")), "error", () => callGeminiViaGas(historyToSend, mySession, userMsgEl, isLowConf));
         return;
       }
       const cleanReply = String(data.reply).trim();
@@ -3157,7 +3167,7 @@ function applyDoorDecor(scene, styleIdx) {
         return;
       }
       loadingEl.remove();
-      appendMessage((zh ? "⚠️ Koneksi bermasalah: " : "⚠️ 連線發生錯誤：") + err.message, "error", () => callGeminiViaGas(historyToSend, mySession, userMsgEl));
+      appendMessage((zh ? "⚠️ Koneksi bermasalah: " : "⚠️ 連線發生錯誤：") + err.message, "error", () => callGeminiViaGas(historyToSend, mySession, userMsgEl, isLowConf));
     } finally {
       if (mySession === currentSessionId && myReqId === activeChatReqId) {
         if (activeChatLoadingEl === loadingEl) activeChatLoadingEl = null;
@@ -3167,7 +3177,6 @@ function applyDoorDecor(scene, styleIdx) {
       }
     }
   }
-
   applyAppLanguageUI();
   scrollToTopNow();
   warmupGas(true);
