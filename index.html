@@ -835,8 +835,9 @@
     updateMicUI();
     const previewMale = zh ? (Math.random() < 0.5) : (currentScene === "factory" || currentScene === "port");
     renderCharacterPeek(currentScene, Math.floor(Math.random() * 10), zh ? "佛教徒" : "穆斯林", false, previewMale, "30多歲");
+    refreshVoiceWarnTexts();
+    checkDeviceVoiceSupport(false);
   }
-
   function toggleAppLanguage() {
     currentAppLang = isZhMode() ? "id-ID" : "zh-TW";
     try { localStorage.setItem(APP_LANG_STORAGE_KEY, currentAppLang); } catch (e) {}
@@ -1369,9 +1370,126 @@ function applyDoorDecor(scene, styleIdx) {
     }
   }
 
-  function loadVoices() { if ("speechSynthesis" in window) cachedVoices = window.speechSynthesis.getVoices() || []; }
-  if ("speechSynthesis" in window) { loadVoices(); window.speechSynthesis.onvoiceschanged = loadVoices; }
+  function refreshVoiceWarnTexts() {
+    const bar = document.getElementById("voiceWarnBar");
+    const txt = document.getElementById("voiceWarnText");
+    const helpBtn = document.getElementById("voiceWarnHelpBtn");
+    if (!bar || !txt || !helpBtn || !currentVoiceWarnType) return;
+    const zh = isZhMode();
+    if (currentVoiceWarnType === "playback_fail") {
+      txt.textContent = zh
+        ? "⚠️ Suara Mandarin Taiwan gagal diputar. Cek apakah data suara sudah diunduh."
+        : "⚠️ 無法播放「印尼語」語音，請確認手機是否已下載語音資料。";
+    } else if (currentVoiceWarnType === "unsupported") {
+      txt.textContent = zh
+        ? "⚠️ Browser ini tidak mendukung pemutaran suara."
+        : "⚠️ 此瀏覽器不支援語音朗讀功能，請改用 Chrome 或 Safari。";
+    } else {
+      txt.textContent = zh
+        ? "⚠️ HP Anda belum punya suara Mandarin Taiwan, pelafalan mungkin kurang tepat."
+        : "⚠️ 您的裝置尚未下載「印尼語」語音，部分發音可能無法朗讀或不準確。";
+    }
+    helpBtn.textContent = zh ? "Cara pasang" : "設定教學";
+  }
 
+  function showVoiceWarn(type, force = false) {
+    const bar = document.getElementById("voiceWarnBar");
+    if (!bar) return;
+    if (voiceWarnDismissed && !force) return;
+    currentVoiceWarnType = type;
+    refreshVoiceWarnTexts();
+    bar.style.display = "flex";
+  }
+
+  function hideVoiceWarn() {
+    const bar = document.getElementById("voiceWarnBar");
+    if (bar) bar.style.display = "none";
+  }
+
+  function dismissVoiceWarn() {
+    voiceWarnDismissed = true;
+    hideVoiceWarn();
+  }
+
+  function openVoiceHelpModal() {
+    const modal = document.getElementById("voiceHelpModal");
+    const title = document.getElementById("voiceHelpTitle");
+    const body = document.getElementById("voiceHelpBody");
+    const okBtn = document.getElementById("voiceHelpOkBtn");
+    if (!modal || !title || !body || !okBtn) return;
+    const zh = isZhMode();
+    const isAndroid = /Android/i.test(navigator.userAgent);
+    if (zh) {
+      title.textContent = "🔊 Cara Mengunduh Suara Mandarin Taiwan";
+      okBtn.textContent = "Mengerti";
+      body.innerHTML = `
+        <div class="voice-help-step ${isAndroid ? "is-highlight" : ""}">
+          <strong>🤖 Android</strong>
+          Buka <b>Pengaturan (Settings)</b> ＞ <b>Sistem / Manajemen Umum</b> ＞ <b>Bahasa &amp; Masukan</b> ＞ <b>Output Teks-ke-ucapan (TTS)</b> ＞ tekan ikon roda gigi ⚙️ di <b>Layanan Suara Google</b> ＞ <b>Instal data suara</b> ＞ pilih <b>Mandarin (Taiwan) / 中文（台灣）</b>.
+        </div>
+        <div class="voice-help-step ${!isAndroid && isIOS ? "is-highlight" : ""}">
+          <strong>🍎 iPhone / iPad</strong>
+          Buka <b>Pengaturan (Settings)</b> ＞ <b>Aksesibilitas</b> ＞ <b>Konten Lisan (Spoken Content)</b> ＞ <b>Suara (Voices)</b> ＞ <b>Mandarin (Taiwan)</b> ＞ unduh suara (mis. <b>Mei-Jia</b>).
+        </div>
+        <div class="voice-help-note">※ Pastikan volume media sudah dinaikkan dan tombol hening (silent) iPhone tidak aktif. Setelah mengunduh, muat ulang halaman ini.</div>
+      `;
+    } else {
+      title.textContent = "🔊 如何下載「印尼語」語音";
+      okBtn.textContent = "知道了";
+      body.innerHTML = `
+        <div class="voice-help-step ${isAndroid ? "is-highlight" : ""}">
+          <strong>🤖 Android（安卓手機）</strong>
+          進入手機 <b>設定</b> ＞ <b>系統（或一般管理）</b> ＞ <b>語言與輸入</b> ＞ <b>文字轉語音輸出</b> ＞ 點「<b>Google 語音服務</b>」旁的齒輪 ⚙️ ＞ <b>安裝語音資料</b> ＞ 選擇「<b>印尼語（Indonesia）</b>」下載。
+        </div>
+        <div class="voice-help-step ${!isAndroid && isIOS ? "is-highlight" : ""}">
+          <strong>🍎 iPhone / iPad</strong>
+          進入 <b>設定</b> ＞ <b>輔助使用</b> ＞ <b>朗讀內容</b> ＞ <b>聲音</b> ＞ <b>印尼文（Indonesia）</b> ＞ 下載語音（建議下載強化版）。
+        </div>
+        <div class="voice-help-note">※ 請確認已開啟媒體音量（iPhone 請關閉左側靜音開關）。下載完成後重新整理本頁面即可生效。</div>
+      `;
+    }
+    modal.style.display = "flex";
+  }
+
+  function closeVoiceHelpModal() {
+    const modal = document.getElementById("voiceHelpModal");
+    if (modal) modal.style.display = "none";
+  }
+
+  function checkDeviceVoiceSupport(allowZeroWarn = false) {
+    if (!("speechSynthesis" in window)) {
+      showVoiceWarn("unsupported");
+      return;
+    }
+    const { hasTargetVoice, totalVoices } = pickTargetVoice(false);
+    if (hasTargetVoice) {
+      if (currentVoiceWarnType === "missing" || currentVoiceWarnType === "unsupported") {
+        currentVoiceWarnType = "";
+        hideVoiceWarn();
+      }
+      return;
+    }
+    if (totalVoices > 0 || allowZeroWarn) {
+      showVoiceWarn("missing");
+    }
+  }
+
+  function notifyPlaybackVoiceFailure() {
+    if (hasWarnedPlaybackFail) return;
+    hasWarnedPlaybackFail = true;
+    showVoiceWarn("playback_fail", true);
+  }
+
+  function loadVoices() {
+    if ("speechSynthesis" in window) {
+      cachedVoices = window.speechSynthesis.getVoices() || [];
+      checkDeviceVoiceSupport(false);
+    }
+  }
+  if ("speechSynthesis" in window) {
+    loadVoices();
+    window.speechSynthesis.onvoiceschanged = loadVoices;
+  }
   function getVoiceQualityScore(v) {
     const info = ((v.name || "") + " " + (v.voiceURI || "")).toLowerCase();
     let score = 0;
@@ -2046,7 +2164,7 @@ function applyDoorDecor(scene, styleIdx) {
     speakTargetText(fullText, true, targetBtn, resumeIndex, savedOpts);
   }
 
-  function startSpeechWatchdog(token, finishCallback) {
+  function startSpeechWatchdog(token, finishCallback, onNoStartFail = null) {
     if (speechWatchTimer) { clearInterval(speechWatchTimer); speechWatchTimer = null; }
     let elapsed = 0, startedOnce = false, inactiveStreak = 0;
     speechWatchTimer = setInterval(() => {
@@ -2054,7 +2172,12 @@ function applyDoorDecor(scene, styleIdx) {
       elapsed += 350;
       const activeNow = window.speechSynthesis.speaking || window.speechSynthesis.pending;
       if (activeNow) { startedOnce = true; inactiveStreak = 0; } else inactiveStreak++;
-      if ((startedOnce && inactiveStreak >= 3) || (!startedOnce && elapsed >= 2200 && !activeNow) || elapsed > 28000) finishCallback();
+      if (!startedOnce && elapsed >= 2200 && !activeNow) {
+        if (typeof onNoStartFail === "function") onNoStartFail();
+        finishCallback();
+      } else if ((startedOnce && inactiveStreak >= 3) || elapsed > 28000) {
+        finishCallback();
+      }
     }, 350);
   }
 
@@ -2062,7 +2185,7 @@ function applyDoorDecor(scene, styleIdx) {
     const fullSpeakText = String(text || "").trim(); if (!fullSpeakText) return;
     const safeStart = Math.max(0, Math.min(startIndex, fullSpeakText.length)), sliceToSpeak = fullSpeakText.slice(safeStart).trim();
     if (!sliceToSpeak) { stopSpeaking(true); return; }
-    if (!("speechSynthesis" in window)) { if (opts?.onFinish) opts.onFinish(); else if (!isIOS) startRecognitionIfWanted(); return; }
+    if (!("speechSynthesis" in window)) { showVoiceWarn("unsupported"); if (opts?.onFinish) opts.onFinish(); else if (!isIOS) startRecognitionIfWanted(); return; }
     if (isIOS && fromUserTap) unlockSpeechOnTap();
     setAudioSessionType("playback"); unlockAudioContext();
     const wasSpeaking = isSpeaking || isPausedSpeech || window.speechSynthesis.speaking || window.speechSynthesis.pending || window.speechSynthesis.paused;
@@ -2085,17 +2208,13 @@ function applyDoorDecor(scene, styleIdx) {
         ? opts.isMale
         : (isZhMode() ? currentPartnerIsMale : (currentScene === "factory" || currentScene === "port"));
       const { voice, matchedGender, hasTargetVoice, totalVoices } = pickTargetVoice(isMaleScene);
-      if (!hasTargetVoice && !hasWarnedNoIdVoice && totalVoices > 0 && !opts?.suppressNoVoiceHint) {
+      if (!hasTargetVoice && totalVoices > 0) {
         hasWarnedNoIdVoice = true;
-        appendMessage(
-          isZhMode()
-            ? "⚠️ Perangkat belum memiliki suara Mandarin Taiwan (zh-TW), sistem memakai suara bawaan sementara."
-            : "⚠️ 您的裝置尚未下載「印尼語」語音，系統暫以預設語音朗讀，部分發音可能不準確。",
-          "hint"
-        );
+        showVoiceWarn("missing");
       }
       if (voice) { uttr.voice = voice; uttr.lang = voice.lang || currentAppLang; }
       uttr.pitch = isMaleScene ? (matchedGender ? 1.0 : 0.85) : 1.05;
+      let didStartUttr = false;
       const finishSpeech = () => {
         if (myToken !== currentSpeakToken || isPausedSpeech || !isSpeaking) return;
         const doneCb = activeSpeakOptions && activeSpeakOptions.onFinish;
@@ -2105,11 +2224,19 @@ function applyDoorDecor(scene, styleIdx) {
         if (typeof doneCb === "function") doneCb();
         else if (!isIOS && wantMicOn && !isWaiting) startRecognitionIfWanted();
       };
-      uttr.onstart = () => { if (myToken !== currentSpeakToken) return; isSpeechUnlocked = true; speakStartedAt = Date.now(); };
+      uttr.onstart = () => { if (myToken !== currentSpeakToken) return; didStartUttr = true; isSpeechUnlocked = true; speakStartedAt = Date.now(); };
       uttr.onboundary = (e) => { if (myToken === currentSpeakToken && typeof e.charIndex === "number") lastBoundaryCharIndex = currentSpeakOffset + e.charIndex; };
-      uttr.onend = finishSpeech; uttr.onerror = () => { if (myToken !== currentSpeakToken || isPausedSpeech) return; finishSpeech(); };
-      try { window.speechSynthesis.speak(uttr); } catch (e) { finishSpeech(); return; }
-      startSpeechWatchdog(myToken, finishSpeech);
+      uttr.onend = finishSpeech;
+      uttr.onerror = (e) => {
+        if (myToken !== currentSpeakToken || isPausedSpeech) return;
+        const errCode = e && e.error ? String(e.error) : "";
+        if (errCode !== "canceled" && errCode !== "interrupted") notifyPlaybackVoiceFailure();
+        finishSpeech();
+      };
+      try { window.speechSynthesis.speak(uttr); } catch (e) { notifyPlaybackVoiceFailure(); finishSpeech(); return; }
+      startSpeechWatchdog(myToken, finishSpeech, () => {
+        if (!didStartUttr) notifyPlaybackVoiceFailure();
+      });
     };
     if (fromUserTap && !wasSpeaking) runSpeak();
     else if (isIOS) setTimeout(runSpeak, wasSpeaking ? 150 : 60);
