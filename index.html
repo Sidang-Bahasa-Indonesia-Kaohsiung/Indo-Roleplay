@@ -8,9 +8,9 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563eb'/%3E%3Cpath d='M11 25c0-7 7-12 15-12s15 5 15 12-7 12-15 12c-2 0-4-.4-5.8-1L13 39l1.8-5.6C12.4 31.3 11 28.3 11 25z' fill='%23fff'/%3E%3Cpath d='M25 38c0-6 6-11 14-11s14 5 14 11c0 2.8-1.2 5.4-3.2 7.3L52 51l-6.8-2.6c-1.9.6-4 1-6.2 1-8 0-14-5-14-11.4z' fill='%2334d399'/%3E%3C/svg%3E" />
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
-    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #cbd5e1; color: #1f2937; }
+    html, body { margin: 0; padding: 0; width: 100%; max-width: 100vw; height: 100%; overflow: hidden; overflow-x: clip; background: #cbd5e1; color: #1f2937; }
     body { display: flex; justify-content: center; }
-    .app { width: 100%; height: 100%; height: 100dvh; background: #f1f5f9; display: flex; flex-direction: column; box-shadow: 0 4px 20px rgba(0,0,0,0.12); overflow: hidden; }
+    .app { width: 100%; max-width: 430px; margin: 0 auto; height: 100%; height: 100dvh; background: #f1f5f9; display: flex; flex-direction: column; box-shadow: 0 4px 20px rgba(0,0,0,0.12); overflow: hidden; }
     header { position: relative; background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 58%, #0284c7 100%); color: #fff; padding: max(10px, env(safe-area-inset-top)) 14px 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: 0 2px 10px rgba(30, 58, 138, 0.25); z-index: 6; }
     .brand-wrap { flex: 1; display: flex; align-items: center; justify-content: center; min-width: 0; }
     header h1 { margin: 0; font-size: 1.12rem; font-weight: 800; letter-spacing: 0.8px; line-height: 1.2; white-space: nowrap; text-shadow: 0 1px 2px rgba(0,0,0,0.2); cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; padding: 2px 10px; border-radius: 8px; }
@@ -32,17 +32,39 @@
     #ageSelect.needs-age { border: 2px solid #db2777; background-color: #fce7f3; color: #9d174d; animation: ageShake 0.25s ease 2; }
     .btn-primary { background: #2563eb; color: #fff; border: none; font-weight: bold; }
     .btn-primary:hover { background: #1d4ed8; }
+
+    .side-panel { display: none; }
+    svg, img { max-width: 100%; }
+    @media (max-width: 899px) { .side-panel { display: none !important; } .stage-box { margin: 0 8px; } .door-screen .scene-picker { margin: 0; width: 100%; } }
+    @media (min-width: 900px) {
+      .app { max-width: none; }
+      .stage-box { margin: 0 256px; }
+      .door-screen .scene-picker { margin: 0 256px; width: auto; }
+      .side-panel { display: flex; flex-direction: column; gap: 12px; position: absolute; top: 8px; bottom: 96px; width: 240px; padding: 14px; overflow: hidden; text-align: left; }
+      .side-panel.left { left: 8px; }
+      .side-panel.right { right: 8px; }
+      .side-card { background: #fff; border-radius: 14px; padding: 14px; box-shadow: 0 3px 10px rgba(0,0,0,0.08); }
+      .side-card h3 { margin: 0 0 10px; font-size: 0.95rem; color: #1e3a8a; }
+      .side-card p { margin: 6px 0; font-size: 0.86rem; line-height: 1.55; color: #334155; }
+      .side-card .phrase { font-weight: 700; color: #0f766e; }
+      .side-scene { flex: 1; border-radius: 14px; background: linear-gradient(180deg, #bae6fd 0 55%, #86efac 55% 100%); position: relative; overflow: hidden; box-shadow: 0 3px 10px rgba(0,0,0,0.08); }
+      .side-scene .sun { position: absolute; top: 18px; right: 22px; width: 42px; height: 42px; border-radius: 50%; background: #fde047; box-shadow: 0 0 0 10px rgba(253,224,71,0.35); }
+      .side-scene .house { position: absolute; bottom: 18%; left: 50%; transform: translateX(-50%); width: 92px; height: 72px; background: #fff7ed; border: 3px solid #92400e; border-radius: 6px; }
+      .side-scene .roof { position: absolute; bottom: calc(18% + 72px); left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 58px solid transparent; border-right: 58px solid transparent; border-bottom: 36px solid #b91c1c; }
+      .side-scene .door { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: 30px; height: 48px; background: #78350f; border-radius: 14px 14px 0 0; }
+      .side-scene .label { position: absolute; bottom: 10px; left: 0; right: 0; text-align: center; font-weight: 800; color: #14532d; font-size: 0.9rem; }
+    }
     .door-screen { flex: 1; min-height: 0; display: flex; flex-direction: column; text-align: center; overflow: hidden; position: relative; }
-    .stage-box { flex: 1; min-height: 0; width: 100%; position: relative; overflow: hidden; background: #fef3c7; }
+    .stage-box { flex: 1; min-height: 0; margin: 0 8px; border-radius: 14px; position: relative; overflow: hidden; background: #fef3c7; }
     .backdrop-upper { position: absolute; top: 0; left: 0; right: 0; bottom: 136px; z-index: 0; pointer-events: none; overflow: hidden; }
     .backdrop-floor { position: absolute; left: 0; right: 0; bottom: 0; height: 136px; z-index: 0; pointer-events: none; overflow: hidden; }
-    .door-interior { position: absolute; left: 50%; margin-left: -115px; bottom: 128px; width: 230px; height: 336px; z-index: 0; pointer-events: none; background: linear-gradient(180deg, #fef3c7 0%, #fde68a 82%, #d97706 82%, #b45309 100%); }
+    .door-interior { position: absolute; left: 50%; margin-left: -115px; bottom: 128px; width: 230px; height: 314px; z-index: 0; pointer-events: none; background: linear-gradient(180deg, #fef3c7 0%, #fde68a 82%, #d97706 82%, #b45309 100%); }
     .door-interior.dorm-interior { background: linear-gradient(180deg, #e2e8f0 0%, #cbd5e1 82%, #94a3b8 82%, #64748b 100%); }
-    .character-peek { position: absolute; left: 50%; bottom: 128px; z-index: 1; width: 264px; height: 336px; opacity: 0; transform: translateX(-50%) translateY(20px) scale(0.95); transform-origin: bottom center; transition: all 0.5s ease 0.15s; display: flex; align-items: flex-end; justify-content: center; pointer-events: none; }
+    .character-peek { position: absolute; left: 50%; bottom: 128px; z-index: 1; width: 264px; height: 314px; opacity: 0; transform: translateX(-50%) translateY(20px) scale(0.95); transform-origin: bottom center; transition: all 0.5s ease 0.15s; display: flex; align-items: flex-end; justify-content: center; pointer-events: none; }
     .stage-box.port-bg .character-peek { z-index: 4; bottom: 150px; }
     .stage-box.outdoor-bg .character-peek { z-index: 4; bottom: 136px; }
     .stage-box.is-open .character-peek { opacity: 1; transform: translateX(-50%) translateY(0) scale(1.06); }
-    .door-panel { position: absolute; left: 50%; margin-left: -123px; bottom: 128px; width: 246px; height: 350px; background: #78350f; border: 9px solid #451a03; border-radius: 12px 12px 0 0; z-index: 3; box-shadow: 0 14px 28px rgba(0,0,0,0.3); transition: transform 0.55s ease; transform-origin: left center; }
+    .door-panel { position: absolute; left: 50%; margin-left: -123px; bottom: 128px; width: 246px; height: 328px; background: #78350f; border: 9px solid #451a03; border-radius: 12px 12px 0 0; z-index: 3; box-shadow: 0 14px 28px rgba(0,0,0,0.3); transition: transform 0.55s ease; transform-origin: left center; }
     .door-panel.flip-open { transform-origin: right center; }
     .door-knob { width: 18px; height: 18px; background: #fbbf24; border-radius: 50%; position: absolute; right: 15px; top: 50%; box-shadow: 0 1px 3px rgba(0,0,0,0.32); }
     .door-panel.flip-open .door-knob,
@@ -193,6 +215,14 @@
     .anim-fountain { transform-origin: center bottom; animation: kfFountain 1.5s ease-in-out infinite; }
     .anim-breathe { transform-origin: center bottom; animation: kfBreathe 3.2s ease-in-out infinite; }
     .anim-wiggle { transform-origin: center; animation: kfWiggle 3.4s ease-in-out infinite; }
+    .crossing { animation: kfCross linear infinite; will-change: transform; }
+    .crossing-rev { animation-direction: reverse; }
+    @keyframes kfCross { from { transform: translateX(-70px); } to { transform: translateX(490px); } }
+    .flying { animation: kfFly linear infinite; will-change: transform; transform-box: view-box; }
+    .flying-rev { animation-direction: reverse; }
+    @keyframes kfFly { from { transform: translateX(-130px); } to { transform: translateX(550px); } }
+    .rotor { transform-box: fill-box; transform-origin: center; animation: kfRotor 0.35s linear infinite; }
+    @keyframes kfRotor { from { transform: scaleX(1); } 50% { transform: scaleX(0.25); } to { transform: scaleX(1); } }
     .anim-pulse { transform-origin: center; animation: kfPulse 2.4s ease-in-out infinite; }
 
     @keyframes kfSway { 0%, 100% { transform: rotate(-4.5deg); } 50% { transform: rotate(4.5deg); } }
@@ -368,6 +398,26 @@
     <button type="button" class="voice-warn-close" onclick="dismissVoiceWarn()" aria-label="關閉">✕</button>
   </div>
   <div class="door-screen" id="doorScreen">
+    <aside class="side-panel left">
+      <div class="side-card"><h3>今日一句・印尼語</h3>
+        <p><span class="phrase">Selamat pagi!</span><br>早安！</p>
+        <p><span class="phrase">Apa kabar?</span><br>你好嗎？</p>
+        <p><span class="phrase">Terima kasih.</span><br>謝謝。</p>
+        <p><span class="phrase">Sampai jumpa!</span><br>再見！</p>
+      </div>
+      <div class="side-scene"><div class="sun"></div><div class="roof"></div><div class="house"><div class="door"></div></div><div class="label">Selamat datang!</div></div>
+    </aside>
+    <aside class="side-panel right">
+      <div class="side-card"><h3>台灣小知識</h3>
+        <p>珍珠奶茶、夜市、便利商店、捷運（MRT）……背景裡藏了很多台灣的東西，找找看！</p>
+        <p>晚上的場景，有時還會放煙火喔。</p>
+      </div>
+      <div class="side-card"><h3>練習小提示</h3>
+        <p>敲門後對方出來，先打招呼。用短句、帶著笑容說話是訣竅。</p>
+        <p>門口的拖鞋、輪椅、外送員……細節也看看喔。</p>
+      </div>
+      <div class="side-scene"><div class="sun"></div><div class="roof"></div><div class="house"><div class="door"></div></div><div class="label">歡迎來到台灣！</div></div>
+    </aside>
     <div class="stage-box" id="stageBox">
       <div class="backdrop-upper" id="backdropUpper"></div>
       <div class="backdrop-floor" id="backdropFloor"></div>
@@ -531,7 +581,7 @@
   const pickWeighted = (items) => { let r = Math.random() * items.reduce((s, i) => s + i.weight, 0); for (const i of items) { r -= i.weight; if (r <= 0) return i.value; } return items[items.length - 1].value; };
   const pickRandom = (arr) => arr[Math.floor(Math.random() * arr.length)];
   const escapeHtml = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-  const svgBox = (b) => `<svg viewBox="0 0 420 420" width="100%" height="100%" preserveAspectRatio="xMidYMax meet" style="overflow:visible;display:block;">${b}</svg>`;
+  const svgBox = (b) => `<svg viewBox="0 0 420 420" width="100%" height="100%" preserveAspectRatio="xMidYMax meet" style="overflow:hidden;display:block;">${b}</svg>`;
   const boatSvg = (b) => `<svg viewBox="0 0 220 170" width="100%" height="100%" style="overflow:visible;">${b}</svg>`;
   const peekSvg = (b, w = 264, h = 336) => `<svg viewBox="12 16 96 124" width="${w}" height="${h}" preserveAspectRatio="xMidYMax meet" style="overflow:visible;"><g class="anim-breathe">${b}</g></svg>`;
   const bgBand = (y, h, c) => `<rect x="-800" y="${y}" width="2020" height="${h}" fill="${c}"/>`;
@@ -1096,7 +1146,7 @@
     const toRight = Math.random() < 0.5;
     const from = toRight ? -60 : 480, to = toRight ? 480 : -60;
     const begin = -(Math.random() * durSec).toFixed(1);
-    return `<g transform="translate(0,416)"><g><animateTransform attributeName="transform" type="translate" values="${from} 0;${to} 0" dur="${durSec}s" begin="${begin}s" repeatCount="indefinite"/><g transform="scale(${toRight ? 1 : -1},1)">${body}</g></g></g>`;
+    return `<g data-cross="416,${from},${to},${durSec * 1000},${Math.round(-begin * 1000)}" transform="translate(${from},416)"><g transform="scale(${toRight ? 1 : -1},1)">${body}</g></g>`;
   };
 
   // 夜の花火（開いては消える）
@@ -1115,6 +1165,63 @@
       out += `<g transform="translate(${cx},${cy})"><g><animateTransform attributeName="transform" type="scale" values="0.15;1;1.12" keyTimes="0;0.55;1" dur="${dur}s" begin="${begin}s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0" keyTimes="0;0.4;1" dur="${dur}s" begin="${begin}s" repeatCount="indefinite"/>${rays}</g></g>`;
     }
     return out;
+  };
+
+  // 屋外の空を飛ぶもの（飛行機・ヘリコプター・気球）
+  const makeFlyingProp = () => {
+    const type = pickRandom(["plane", "heli", "balloon"]);
+    const toRight = Math.random() < 0.5;
+    const y = 34 + Math.floor(Math.random() * 30);
+    const dur = type === "balloon" ? 46 : type === "heli" ? 20 : 26;
+    const delay = -(Math.random() * dur).toFixed(1);
+    let body = "";
+    if (type === "plane") {
+      const c = pickRandom(["#2563eb", "#dc2626", "#0ea5e9", "#f59e0b"]);
+      body = `<path d="M-38 0 Q-40 -7 -28 -8 L22 -8 Q38 -7 40 0 Q38 6 22 7 L-28 7 Q-38 6 -38 0 Z" fill="#f8fafc" stroke="#64748b" stroke-width="2"/>`
+        + `<path d="M-38 -2 L-48 -16 L-38 -16 L-28 -6 Z" fill="${c}"/>`
+        + `<path d="M-4 4 L10 20 L20 20 L10 4 Z" fill="${c}"/>`
+        + `<path d="M-2 -8 L8 -20 L16 -20 L8 -8 Z" fill="${c}" opacity="0.75"/>`
+        + [ -18, -8, 2, 12, 22 ].map(x => `<circle cx="${x}" cy="-2" r="2.4" fill="#38bdf8"/>`).join("")
+        + `<path d="M-48 2 H-70 M-46 7 H-62" stroke="#e2e8f0" stroke-width="3" stroke-linecap="round"/>`;
+    } else if (type === "heli") {
+      const c = pickRandom(["#f59e0b", "#22c55e", "#ef4444", "#0ea5e9"]);
+      body = `<g class="anim-bob"><ellipse cx="5" cy="-19" rx="34" ry="3" fill="#1e293b" opacity="0.25"/><ellipse cx="6" cy="0" rx="22" ry="13" fill="${c}" stroke="#334155" stroke-width="2"/>`
+        + `<path d="M14 -8 Q26 -6 26 2 Q20 8 12 7 Z" fill="#bae6fd"/>`
+        + `<path d="M-14 -3 L-42 -8 L-42 -2 L-14 3 Z" fill="${c}" stroke="#334155" stroke-width="1.6"/>`
+        + `<path d="M-42 -14 L-36 -2 L-42 8 Z" fill="#334155"/>`
+        + `<rect x="2" y="-18" width="6" height="7" fill="#334155"/>`
+        + `<g class="rotor"><rect x="-26" y="-20" width="62" height="4" rx="2" fill="#1e293b"/></g>`
+        + `<path d="M-8 14 H20 M-2 9 L-4 14 M14 9 L16 14" stroke="#334155" stroke-width="3" stroke-linecap="round"/><g class="rotor"><path d="M-42 -12 V6" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/></g></g>`;
+    } else {
+      const c1 = pickRandom(["#ef4444", "#f59e0b", "#ec4899", "#0ea5e9"]);
+      const c2 = pickRandom(["#facc15", "#ffffff", "#22c55e", "#a855f7"]);
+      body = `<g class="anim-bob"><path d="M0 -34 Q24 -34 24 -12 Q24 6 8 14 L-8 14 Q-24 6 -24 -12 Q-24 -34 0 -34 Z" fill="${c1}" stroke="#7c2d12" stroke-width="2"/>`
+        + `<path d="M-8 -33 Q-12 -10 -8 14 L8 14 Q12 -10 8 -33 Q0 -35 -8 -33 Z" fill="${c2}" opacity="0.9"/>`
+        + `<path d="M-8 14 L-6 24 M8 14 L6 24" stroke="#78350f" stroke-width="2"/>`
+        + `<rect x="-8" y="24" width="16" height="12" rx="2" fill="#b45309" stroke="#78350f" stroke-width="2"/>`
+        + `<circle cx="0" cy="21" r="3.5" fill="#f2c29b"/></g>`;
+    }
+    const fx = toRight ? -130 : 550, tx = toRight ? 550 : -130;
+    return `<g data-cross="${y},${fx},${tx},${dur * 1000},${Math.round(-delay * 1000)}" transform="translate(${fx},${y})"><g transform="scale(${toRight ? 1 : -1},1)">${body}</g></g>`;
+  };
+
+  // 病院：担架で病人を運ぶ救急隊員
+  const makeStretcherProp = () => {
+    const medic = (x, flip) => `<g transform="translate(${x},0) scale(${flip},1)">`
+      + `<g><animateTransform attributeName="transform" type="rotate" values="18 0 -26;-18 0 -26;18 0 -26" dur="0.7s" repeatCount="indefinite"/><path d="M0 -26 L-6 -12 L-9 -1" fill="none" stroke="#1e3a8a" stroke-width="6" stroke-linecap="round"/></g>`
+      + `<g><animateTransform attributeName="transform" type="rotate" values="-18 0 -26;18 0 -26;-18 0 -26" dur="0.7s" repeatCount="indefinite"/><path d="M0 -26 L6 -12 L9 -1" fill="none" stroke="#1e3a8a" stroke-width="6" stroke-linecap="round"/></g>`
+      + `<path d="M-8 -52 Q0 -56 8 -52 L9 -26 L-8 -26 Z" fill="#0ea5e9"/>`
+      + `<path d="M6 -46 L16 -36" stroke="#f2c29b" stroke-width="5" stroke-linecap="round"/>`
+      + `<circle cx="0" cy="-60" r="8" fill="#f2c29b"/><path d="M-8 -62 A8 8 0 0 1 8 -62 L8 -58 L-8 -58 Z" fill="#dc2626"/></g>`;
+    const body = medic(-52, 1) + medic(52, -1)
+      + `<rect x="-44" y="-38" width="88" height="8" rx="4" fill="#f97316" stroke="#9a3412" stroke-width="2"/>`
+      + `<path d="M-40 -38 Q-38 -48 -24 -49 L28 -49 Q42 -48 42 -38 Z" fill="#93c5fd"/>`
+      + `<circle cx="-32" cy="-50" r="7" fill="#f2c29b"/><path d="M-39 -52 A7 7 0 0 1 -25 -52 L-25 -48 L-39 -48 Z" fill="#334155"/>`
+      + `<path d="M34 -38 V-72 M34 -72 H44" stroke="#64748b" stroke-width="3" stroke-linecap="round"/>`
+      + `<rect x="40" y="-72" width="9" height="14" rx="3" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.6"/>`
+      + `<path d="M-30 -30 L-34 -12 M30 -30 L34 -12 M-38 -12 H38" stroke="#64748b" stroke-width="3.5" stroke-linecap="round"/>`
+      + `<circle cx="-34" cy="-7" r="5" fill="#1e293b"/><circle cx="34" cy="-7" r="5" fill="#1e293b"/>`;
+    return `<g data-cross="412,150,330,11000,0" transform="translate(150,412)"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.12;0.88;1" dur="11s" repeatCount="indefinite"/>${body}</g>`;
   };
 
 function applyDoorDecor(scene, styleIdx) {
@@ -1538,7 +1645,9 @@ function applyDoorDecor(scene, styleIdx) {
     const outdoorAnimal = (idx !== 8 && Math.random() < 0.35)
       ? placeProp(Math.random() < 0.5 ? 36 : 384, 412, pickRandom([outdoorProps[1], outdoorProps[3], outdoorProps[5]]), Math.random() < 0.5)
       : "";
-    upper.innerHTML = svgBox(bases[idx] + outdoorAnimal + outdoorPerson);
+    const outdoorFlying = (idx !== 8 && Math.random() < 0.55) ? makeFlyingProp() : "";
+    const hospitalStretcher = (idx === 8 && Math.random() < 0.6) ? makeStretcherProp() : "";
+    upper.innerHTML = svgBox(bases[idx] + outdoorFlying + hospitalStretcher + outdoorAnimal + outdoorPerson);
     floor.innerHTML = ""; floor.style.background = floors[idx]; floor.style.borderTop = "3px solid rgba(0,0,0,0.12)";
   }
 
@@ -3425,6 +3534,19 @@ function applyDoorDecor(scene, styleIdx) {
       }
     }
   }
+
+  // 横切る人・飛ぶものをJSで動かす（CSSアニメーションが効かない環境対策）
+  (function animateCrossers() {
+    const els = document.querySelectorAll("[data-cross]");
+    const now = performance.now();
+    els.forEach((el) => {
+      const p = el.getAttribute("data-cross").split(",").map(Number);
+      const t = ((now + p[4]) % p[3]) / p[3];
+      const x = p[1] + (p[2] - p[1]) * t;
+      el.setAttribute("transform", `translate(${x.toFixed(1)},${p[0]})`);
+    });
+    requestAnimationFrame(animateCrossers);
+  })();
   applyAppLanguageUI();
   scrollToTopNow();
   warmupGas(true);
